@@ -1,35 +1,67 @@
-# Custom Sort for Icinga Web 2
+# CustomSort for Icinga Web 2
 
-Configure the default sorting of Icinga DB Web views without patching Icinga Web or Icinga DB Web. Explicit sort parameters always take precedence.
+**Your views. Your default sorting.**
 
-## Requirements
+CustomSort adds configurable default sorting to Icinga DB Web. Set the order once in the native Icinga Web settings and keep the freedom to sort any list manually.
 
-- Icinga Web 2 with the Zend controller plugin lifecycle.
-- Icinga DB Web 1.5.1 or later (module dependency).
-- PHP 8.0 or later, subject to the requirements of your Icinga installation.
+[![Release](https://img.shields.io/github/v/release/DanielVd/icingaweb2-module-customsort)](https://github.com/DanielVd/icingaweb2-module-customsort/releases/latest)
+[![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+[![Icinga DB Web](https://img.shields.io/badge/Icinga%20DB%20Web-1.5.1%20%7C%201.5.2-blue)](#compatibility)
 
-Tested with Icinga Web 2.14.1, Icinga DB Web 1.5.1 and PHP 8.4 on Debian. Other versions have not been tested.
+## Features
+
+- Configure defaults directly from the Icinga Web interface.
+- Set an independent sorting field and direction for each supported view.
+- Preserve explicit sorting, filters, pagination and automatic refresh.
+- Use native Icinga DB Web queries: no client-side reordering or upstream patches.
+- Restore native defaults individually or disable the entire module.
+
+## Settings
+
+Open **Configuration > Modules > customsort > Settings**.
+
+![CustomSort settings in Icinga Web](docs/settings.png)
+
+| View | Available sorting |
+| --- | --- |
+| Host Details - Services | Name, Severity, Current State, Last State Change |
+| Hosts | Name, Severity, Current State, Last State Change |
+| Services | Name, Severity, Current State, Last State Change, Host |
+| Host Groups | Name, Severity, Total Hosts |
+| Service Groups | Name, Severity, Total Services |
+
+Choose **Ascending** or **Descending**, then save. Select **Native default** to remove an override. Changes apply to the next request, without a service restart. Settings are global; a sort explicitly selected by a user always takes precedence.
 
 ## Installation
 
-From a checkout of this repository, run as root (adjust paths and group for non-standard installations):
+The following example assumes a Debian-style Icinga Web installation. Run as root; adjust paths and group names for other distributions.
 
-```sh
-install -d -m 755 /usr/share/icingaweb2/modules/customsort/library/Customsort
-install -m 644 module.info run.php configuration.php README.md LICENSE /usr/share/icingaweb2/modules/customsort/
-install -m 644 library/Customsort/*.php /usr/share/icingaweb2/modules/customsort/library/Customsort/
-cp -r application /usr/share/icingaweb2/modules/customsort/
+```bash
+git clone --branch v0.1.0 --depth 1 \
+  https://github.com/DanielVd/icingaweb2-module-customsort.git \
+  /usr/share/icingaweb2/modules/customsort
+
 install -d -m 2750 -o root -g icingaweb2 /etc/icingaweb2/modules/customsort
-test -e /etc/icingaweb2/modules/customsort/config.ini || install -m 660 -o root -g icingaweb2 config.ini.example /etc/icingaweb2/modules/customsort/config.ini
-chmod 660 /etc/icingaweb2/modules/customsort/config.ini
+
+test -e /etc/icingaweb2/modules/customsort/config.ini || \
+  install -m 660 -o root -g icingaweb2 \
+  /usr/share/icingaweb2/modules/customsort/config.ini.example \
+  /etc/icingaweb2/modules/customsort/config.ini
+
 icingacli module enable customsort
 ```
 
-## Configuration
+The example configuration enables alphabetical sorting for the Services tab of host details. All other views retain their native defaults until configured.
 
-Open **Configuration > Modules > customsort > Settings** to edit the global default for each of the five supported views. Access requires `config/modules` and access to the module. Choose Native default to remove an override. The web server must be able to write the configuration file; no write access to the module source is required. Existing custom sort specifications can be retained using Keep custom.
+The web server needs write access to the configuration file for GUI changes, not to the module source. The directory can remain read-only to the web server if the file already exists. Access to Settings requires the native `config/modules` permission and access to the module.
 
-Alternatively, edit `/etc/icingaweb2/modules/customsort/config.ini`.
+## Configuration from the command line
+
+The GUI and manual configuration share the same file:
+
+```text
+/etc/icingaweb2/modules/customsort/config.ini
+```
 
 ```ini
 [icingadb/host/services]
@@ -40,42 +72,68 @@ sort = "host.display_name asc"
 
 [icingadb/services]
 sort = "service.state.severity desc, service.display_name asc"
+
+[icingadb/hostgroups]
+sort = "display_name asc"
+
+[icingadb/servicegroups]
+sort = "display_name asc"
 ```
 
-Sections match the module/controller/action exactly. A two-segment section refers to the index action. Only configured views are affected. The shipped example enables just the host detail Services tab; the other examples are optional. Settings are global, not per user.
+Sections match `module/controller/action`; two-segment names refer to the index action. Multiple columns are supported. Existing custom specifications can be retained using **Keep custom** in the GUI.
 
-Use valid ORM columns for each target view. The module checks syntax, not the existence of columns; an unknown column can cause an Icinga DB Web error. Remove or correct such a rule to recover. Missing, unreadable or malformed configuration leaves the native defaults in place.
+Use valid ORM columns for the target view. The module validates syntax, not the existence of columns. Missing, unreadable or malformed configuration falls back to native defaults. If a valid-looking but unknown column causes an ORM error, correct or remove that rule.
 
-## How it works
+## Compatibility
 
-The module registers a Zend front controller plugin and supplies a missing `sort` query parameter after routing, before the target controller runs. Sorting itself is performed by Icinga DB Web's native ORM, including pagination. Original filter expressions are preserved. Requests with an explicit sort parameter, non-GET requests, native JSON API requests, and JSON/CSV exports are not overridden.
+CustomSort uses the Zend front-controller lifecycle and native IPL sorting. Tested on Debian with PHP 8.4 and Icinga PHP Library 1.2.2.
 
-Changes apply to new requests without restarting the web server. A URL already carrying a sort parameter retains that value. No JavaScript or upstream source patches are required.
+| Icinga Web | Icinga DB Web | Result |
+| --- | --- | --- |
+| 2.14.1 | 1.5.1 | Production and browser tests passed |
+| 2.14.1 | 1.5.2 | Isolated package upgrade and HTTP tests passed |
 
-## Tests
+The module declares Icinga DB Web 1.5.1 as its minimum dependency. Other versions are not certified. Future Icinga upgrades may require a new compatibility check.
 
-Run the following on an Icinga Web installation with the Debian library paths (the integration test uses installed Zend, Guzzle, Icinga Web and IPL libraries):
+## Verification
 
-```sh
+Run the test suite on a compatible Debian-style Icinga Web installation:
+
+```bash
 php tests/SortConfigTest.php
 php tests/DefaultSortPluginTest.php
 php tests/SortSettingsTest.php
 ```
 
-The test suite includes configuration, request and GUI mapping checks. Browser testing covered saving GUI settings, all five configured views, the host Services tab, direct navigation, AJAX, manual sorting, descending order, pagination, unaffected views and disabling/re-enabling the module. Browser network capture also confirmed that automatic refresh preserves explicit sorting.
+The 88 automated checks cover configuration, request handling and GUI option mapping. Additional live tests cover browser navigation, explicit sorting, pagination, automatic refresh, permissions and module disable/re-enable.
 
-## Troubleshooting
+The permission and package compatibility checks used a separate loopback web instance with independent authentication, roles, configuration, storage and sessions. Non-admin GET and POST requests to Settings returned HTTP 403 while the service view retained the configured sort. The configuration remained unchanged. Icinga DB Web 1.5.2 was extracted and exercised against the same Icinga Web installation without replacing production packages.
 
-If a shared URL includes tracking parameters such as `utm_source`, remove them before opening the view. Icinga DB Web can interpret unknown query parameters as ORM filters; Custom Sort does not remove them.
+## Upgrade and rollback
 
-## Disable or uninstall
+The module code and configuration live in separate directories. To upgrade a Git-based installation, fetch tags and check out the desired release:
 
-```sh
+```bash
+git -C /usr/share/icingaweb2/modules/customsort fetch --tags
+git -C /usr/share/icingaweb2/modules/customsort checkout v0.1.0
+```
+
+For a manually installed copy, replace the module source with the new release files. Keep the existing configuration directory. Check Settings and a configured view after an Icinga or CustomSort upgrade.
+
+To restore the native sorting behavior without losing settings:
+
+```bash
 icingacli module disable customsort
 ```
 
-Disabling restores the native default for URLs without an explicit sort. To uninstall, remove the module directory after disabling it. Keep or remove its configuration directory separately as desired.
+Re-enable the module to restore the saved defaults. To uninstall, disable the module and remove its source directory; remove the configuration separately only if it is no longer needed.
+
+## Implementation notes
+
+CustomSort adds a missing `sort` parameter after routing and before the target controller executes. The native ORM performs sorting. Existing query filters are preserved, and explicit sort parameters, non-GET requests, native JSON API requests, and JSON/CSV exports are not overridden.
+
+If a shared link contains tracking parameters such as `utm_source`, remove them before opening an Icinga DB Web view. They can be interpreted as unknown ORM filters independently of CustomSort.
 
 ## License
 
-GPL-3.0-or-later. See [LICENSE](LICENSE).
+[GPL-3.0-or-later](LICENSE).
