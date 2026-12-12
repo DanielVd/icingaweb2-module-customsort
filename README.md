@@ -62,7 +62,7 @@ php tests/DefaultSortPluginTest.php
 php tests/SortSettingsTest.php
 ```
 
-The test suite includes configuration, request and GUI mapping checks. Browser testing covered saving GUI settings, all five configured views, the host Services tab, direct navigation, AJAX, manual sorting, descending order, pagination, unaffected views and disabling/re-enabling the module. The browser auto-refresh header has not been independently verified.
+The test suite includes configuration, request and GUI mapping checks. Browser testing covered saving GUI settings, all five configured views, the host Services tab, direct navigation, AJAX, manual sorting, descending order, pagination, unaffected views and disabling/re-enabling the module. Browser network capture also confirmed that automatic refresh preserves explicit sorting.
 
 ## Troubleshooting
 
