@@ -134,6 +134,10 @@ CustomSort adds a missing `sort` parameter after routing and before the target c
 
 If a shared link contains tracking parameters such as `utm_source`, remove them before opening an Icinga DB Web view. They can be interpreted as unknown ORM filters independently of CustomSort.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for reporting issues, development guidelines and testing.
+
 ## License
 
 [GPL-3.0-or-later](LICENSE).
