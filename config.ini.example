@@ -1,0 +1,12 @@
+; Default sort specifications by view.
+; Two-segment sections refer to the index action.
+; Use columns supported by the target view. Explicit sort parameters take precedence.
+
+[icingadb/host/services]
+sort = "service.display_name asc"
+
+; [icingadb/hosts]
+; sort = "host.display_name asc"
+
+; [icingadb/services]
+; sort = "service.display_name asc"

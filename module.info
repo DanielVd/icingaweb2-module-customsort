@@ -1,0 +1,6 @@
+Module: customsort
+Name: Custom Sort
+Version: 0.1.0
+Requires:
+  Modules: icingadb (>=1.5.1)
+Description: Configurable default sorting for Icinga DB Web views.
